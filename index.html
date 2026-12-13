@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IT Service Desk — โรงพยาบาลซับใหญ่</title>
+  <!-- LINE LIFF SDK v2 -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0F766E;
+      --primary-dark: #115E59;
+      --primary-light: #CCFBF1;
+      --accent: #0284C7;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --success: #16A34A;
+      --warning: #D97706;
+    }
+    * { box-sizing: border-box; font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 36px; }
+    .header {
+      background: linear-gradient(135deg, #0F766E 0%, #0369A1 100%);
+      color: #fff; padding: 18px 16px 24px; border-radius: 0 0 22px 22px;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.25);
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .brand p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
+    .user-chip {
+      display: none; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.18); padding: 4px 10px 4px 4px;
+      border-radius: 999px; font-size: 12px;
+    }
+    .user-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      margin: -14px 14px 14px; background: var(--card); padding: 5px;
+      border-radius: 14px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .tab-btn {
+      border: none; background: transparent; padding: 9px 4px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 500; color: var(--muted); cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(15, 118, 110, 0.3); }
+    .container { max-width: 640px; margin: 0 auto; padding: 0 14px; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px;
+      margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+    .menu-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .menu-pill {
+      border: 1.5px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 8px 6px; text-align: center; cursor: pointer; transition: all 0.15s;
+      font-size: 11px; line-height: 1.3; color: var(--text);
+    }
+    .menu-pill .ico { font-size: 20px; display: block; margin-bottom: 4px; }
+    .menu-pill.active {
+      border-color: var(--primary); background: var(--primary-light);
+      color: var(--primary-dark); font-weight: 600;
+    }
+    .sla-banner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534;
+      padding: 10px 12px; border-radius: 12px; font-size: 12px; margin-bottom: 14px;
+    }
+    .sla-banner strong { color: #14532D; }
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; color: #334155; }
+    label .req { color: var(--danger); }
+    input[type="text"], input[type="tel"], input[type="date"], input[type="time"],
+    input[type="number"], select, textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 14px; background: #fff; color: var(--text);
+      outline: none; transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { min-height: 82px; resize: vertical; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      border: 1px solid #CBD5E1; background: #F8FAFC; color: #334155;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .chip.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .checkbox-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .checkbox-item {
+      display: flex; align-items: center; gap: 6px; font-size: 13px;
+      background: #F8FAFC; border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px;
+      cursor: pointer;
+    }
+    .pdpa-box {
+      background: #FFFBEB; border: 1px solid #FDE68A; padding: 12px; border-radius: 12px;
+      font-size: 12.5px; color: #78350F; display: flex; align-items: flex-start; gap: 8px;
+    }
+    .pdpa-box input { margin-top: 3px; transform: scale(1.2); }
+    .upload-box {
+      border: 2px dashed #CBD5E1; border-radius: 12px; padding: 14px; text-align: center;
+      background: #F8FAFC; cursor: pointer; font-size: 13px; color: var(--muted);
+    }
+    .upload-preview { max-width: 100%; max-height: 180px; border-radius: 10px; margin-top: 8px; display: none; }
+    .btn-primary {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 600;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary {
+      background: #E2E8F0; color: #334155; border: none; padding: 9px 14px;
+      border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .hidden { display: none !important; }
+    .section-title { font-size: 14.5px; font-weight: 600; margin: 0 0 10px; color: var(--primary-dark); }
+    .ticket-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px;
+      background: #fff;
+    }
+    .ticket-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .ticket-id { font-weight: 700; color: var(--primary-dark); font-size: 14px; }
+    .badge {
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      display: inline-block;
+    }
+    .b-wait { background: #FEF3C7; color: #92400E; }
+    .b-prog { background: #DBEAFE; color: #1E40AF; }
+    .b-part { background: #FCE7F3; color: #9D174D; }
+    .b-done { background: #DCFCE7; color: #166534; }
+    .b-cancel { background: #F1F5F9; color: #64748B; }
+    .ticket-meta { font-size: 12px; color: var(--muted); line-height: 1.55; }
+    .stars { display: flex; gap: 6px; font-size: 26px; cursor: pointer; margin: 6px 0; }
+    .star { color: #CBD5E1; }
+    .star.on { color: #F59E0B; }
+    .receipt { text-align: center; padding: 10px 4px; }
+    .receipt .check { font-size: 48px; }
+    .receipt h2 { margin: 8px 0 4px; color: var(--primary-dark); font-size: 19px; }
+    .receipt-box {
+      text-align: left; background: #F8FAFC; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin: 14px 0; font-size: 13px; line-height: 1.7;
+    }
+    table.mini { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.mini th, table.mini td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: left; }
+    table.mini th { background: #F8FAFC; color: #475569; font-weight: 600; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0F172A; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; z-index: 999; display: none; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-top">
+      <div class="brand">
+        <h1 id="hdrHospital">IT รพ.ซับใหญ่</h1>
+        <p id="hdrUnit">ศูนย์เทคโนโลยีสารสนเทศ กลุ่มงานสุขภาพดิจิทัล</p>
+      </div>
+      <div class="user-chip" id="lineUserChip">
+        <img id="lineAvatar" src="" alt="" />
+        <span id="lineNameText"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('form')">📝 แจ้งงาน / ขอใช้บริการ</button>
+    <button class="tab-btn" onclick="switchTab('track')">🔍 ติดตาม & ประเมิน</button>
+    <button class="tab-btn" onclick="switchTab('info')">📅 ห้องประชุม & SLA</button>
+  </div>
+
+  <div class="container">
+
+    <!-- ==================== TAB 1: ฟอร์มแจ้งงาน 6 เมนู ==================== -->
+    <div id="tab-form">
+      <div id="formContainer">
+        <div class="card">
+          <div class="section-title">เลือกประเภทบริการ (6 เมนู)</div>
+          <div class="menu-grid" id="menuGrid">
+            <div class="menu-pill" data-menu="computer" onclick="selectMenu('computer')">
+              <span class="ico">💻</span>แจ้งซ่อมคอมพิวเตอร์
+            </div>
+            <div class="menu-pill" data-menu="printer" onclick="selectMenu('printer')">
+              <span class="ico">🖨️</span>แจ้งซ่อมปริ้นเตอร์
+            </div>
+            <div class="menu-pill" data-menu="meeting" onclick="selectMenu('meeting')">
+              <span class="ico">🏢</span>ตารางใช้ห้องประชุม
+            </div>
+            <div class="menu-pill" data-menu="register" onclick="selectMenu('register')">
+              <span class="ico">👤</span>ลงทะเบียนผู้ใช้ใหม่
+            </div>
+            <div class="menu-pill" data-menu="hosxp_report" onclick="selectMenu('hosxp_report')">
+              <span class="ico">📊</span>ขอข้อมูลรายงาน HOSxP
+            </div>
+            <div class="menu-pill" data-menu="other" onclick="selectMenu('other')">
+              <span class="ico">🎧</span>ติดต่อเจ้าหน้าที่/อื่นๆ
+            </div>
+          </div>
+
+          <div class="sla-banner" id="slaBanner">
+            <span>🛡️ เกณฑ์ SLA (HAIT): <strong id="slaText">รับเรื่อง 15 นาที | แก้ไข 30 นาที</strong></span>
+          </div>
+
+          <form id="ticketForm" onsubmit="handleSubmit(event)">
+            <!-- ข้อมูลผู้แจ้ง (เหมือนกันทุกเมนู และจำค่าอัตโนมัติ) -->
+            <div class="form-row">
+              <div class="form-group">
+                <label>ชื่อ-สกุล ผู้แจ้ง <span class="req">*</span></label>
+                <input type="text" id="reporterName" required placeholder="เช่น นางสาวสมใจ ใจดี" />
+              </div>
+              <div class="form-group">
+                <label>เบอร์โทรภายใน / มือถือ <span class="req">*</span></label>
+                <input type="tel" id="phone" required placeholder="เช่น 104 หรือ 08x-xxx-xxxx" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>หน่วยงาน / แผนก <span class="req">*</span></label>
+              <select id="department" required onchange="onDeptChange()">
+                <option value="">-- กำลังโหลดรายชื่อหน่วยงาน... --</option>
+              </select>
+            </div>
+
+            <!-- ฟิลด์เฉพาะของแต่ละเมนู (สลับอัตโนมัติ) -->
+            <div id="dynamicFields"></div>
+
+            <!-- แนบรูปภาพ / เอกสาร (บีบอัดอัตโนมัติ) -->
+            <div class="form-group">
+              <label id="fileLabel">แนบรูปภาพอาการ / เอกสารประกอบ (ถ้ามี)</label>
+              <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+                📷 แตะเพื่อถ่ายภาพหรือเลือกรูป (ย่อขนาดอัตโนมัติ)
+                <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleFileSelect(this)" />
+                <img id="uploadPreview" class="upload-preview" alt="preview" />
+                <div id="fileNameLabel" style="font-size:11px;margin-top:4px;color:#0F766E;"></div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary" id="submitBtn">ส่งข้อมูลแจ้งงาน</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- หน้าสรุปหลังส่งข้อมูลสำเร็จ -->
+      <div id="receiptContainer" class="card hidden">
+        <div class="receipt">
+          <div class="check">✅</div>
+          <h2>บันทึกข้อมูลเรียบร้อยแล้ว</h2>
+          <p style="font-size:13px;color:var(--muted);margin:0;">ระบบแจ้งเตือนไปยังทีมเจ้าหน้าที่ IT แล้ว</p>
+          <div class="receipt-box" id="receiptDetails"></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-primary" style="flex:1;" onclick="resetForm()">แจ้งรายการใหม่</button>
+            <button class="btn-secondary" onclick="closeLiffOrTrack()">ติดตามสถานะ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: ติดตามสถานะ & ประเมินความพึงพอใจ ==================== -->
+    <div id="tab-track" class="hidden">
+      <div class="card">
+        <div class="section-title">ค้นหา / ติดตามสถานะงานของฉัน</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="text" id="trackKeyword" placeholder="เลขใบงาน (IT-...) หรือชื่อ / แผนก" />
+          <button class="btn-primary" style="width:auto;padding:10px 16px;" onclick="loadMyTickets()">ค้นหา</button>
+        </div>
+        <div id="trackList" style="font-size:13px;color:var(--muted);">กดปุ่มค้นหาเพื่อดูรายการแจ้งงานของคุณ</div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: ตารางการใช้ห้องประชุม & มาตรฐาน SLA ==================== -->
+    <div id="tab-info" class="hidden">
+      <div class="card">
+        <div class="section-title">📅 ตารางการใช้ห้องประชุมที่จองไว้ (ล่าสุด)</div>
+        <div id="meetingTableWrap" style="font-size:12.5px;color:var(--muted);">กำลังโหลด...</div>
+      </div>
+      <div class="card">
+        <div class="section-title">🛡️ ประกาศเกณฑ์มาตรฐานการให้บริการ (SLA - HAIT)</div>
+        <div id="slaTableWrap" style="font-size:12px;color:var(--muted);">กำลังโหลด...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal ให้คะแนนความพึงพอใจ -->
+  <div id="ratingModal" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100;">
+    <div class="card" style="width:100%;max-width:400px;margin:0;">
+      <div class="section-title">⭐ ประเมินความพึงพอใจการให้บริการ (HAIT)</div>
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 8px;">เลขใบงาน: <strong id="rateTicketId"></strong></p>
+      <div class="stars" id="starContainer">
+        <span class="star" onclick="setScore(1)">★</span>
+        <span class="star" onclick="setScore(2)">★</span>
+        <span class="star" onclick="setScore(3)">★</span>
+        <span class="star" onclick="setScore(4)">★</span>
+        <span class="star" onclick="setScore(5)">★</span>
+      </div>
+      <div class="form-group">
+        <label>ข้อเสนอแนะเพิ่มเติม (ถ้ามี)</label>
+        <textarea id="rateComment" placeholder="เช่น แก้ไขรวดเร็ว บริการดีมาก"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" style="flex:1;" onclick="submitRating()">ส่งผลประเมิน</button>
+        <button class="btn-secondary" onclick="closeRatingModal()">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // =========================================================================
+  // ตั้งค่าเมื่อนำไฟล์ index.html ไปโฮสต์บน GitHub Pages เพื่อใช้กับ LINE LIFF
+  // (หากรันผ่าน Google Apps Script โดยตรง สามารถเว้นค่าสองบรรทัดนี้ว่างไว้ได้เลย)
+  // =========================================================================
+  const STANDALONE_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyeSqYljeszk-d16PytDbjX9x199qaYGA_894srjI-afnc4k2uvr7Y8QarqD8Bqf80V/exec'; // วาง Web App URL (ลงท้าย /exec) เมื่อโฮสต์บน GitHub Pages
+  const STANDALONE_LIFF_ID = '2012209844-BfbEKwXG';     // วาง LIFF ID เช่น '2001234567-AbCdEfGh'
+
+  // ค่าที่ส่งมาจาก Apps Script (ถ้าไม่ได้รันบน GAS จะ fallback เป็นค่าว่างอัตโนมัติ)
+  const GAS_TPL_MENU = '<?= typeof initialMenu !== "undefined" ? initialMenu : "" ?>';
+  const GAS_TPL_LIFF = '<?= typeof liffId !== "undefined" ? liffId : "" ?>';
+
+  const IS_GAS_HOSTED = (typeof google !== 'undefined' && google.script && google.script.run);
+
+  let state = {
+    currentMenu: 'computer',
+    departments: [],
+    slaList: [],
+    lineUserId: '',
+    lineDisplayName: '',
+    isLiffReady: false,
+    fileBase64: '',
+    fileName: '',
+    fileMimeType: '',
+    ratingTicketId: '',
+    ratingScore: 5
+  };
+
+  // ===================== เริ่มต้นระบบ =====================
+  window.addEventListener('DOMContentLoaded', async function () {
+    // 1) อ่านพารามิเตอร์ ?menu= จาก URL หรือจาก Template GAS
+    const params = new URLSearchParams(window.location.search);
+    const urlMenu = params.get('menu');
+    const cleanTplMenu = GAS_TPL_MENU.indexOf('<' + '?') === -1 ? GAS_TPL_MENU : '';
+    const validMenus = ['computer', 'printer', 'meeting', 'register', 'hosxp_report', 'other'];
+    if (urlMenu && validMenus.includes(urlMenu)) state.currentMenu = urlMenu;
+    else if (cleanTplMenu && validMenus.includes(cleanTplMenu)) state.currentMenu = cleanTplMenu;
+
+    // 2) โหลดข้อมูลส่วนตัวที่เคยกรอกไว้จาก localStorage
+    try {
+      const saved = JSON.parse(localStorage.getItem('sapyai_it_profile') || '{}');
+      if (saved.reporterName) document.getElementById('reporterName').value = saved.reporterName;
+      if (saved.phone) document.getElementById('phone').value = saved.phone;
+    } catch (e) {}
+
+    // 3) เริ่มต้น LINE LIFF (ถ้าตั้งค่า LIFF ID ไว้)
+   const cleanTplLiff = GAS_TPL_LIFF.indexOf('<' + '?') === -1 ? GAS_TPL_LIFF : '';
+    const activeLiffId = STANDALONE_LIFF_ID || cleanTplLiff;
+    if (activeLiffId && typeof liff !== 'undefined') {
+      try {
+        await liff.init({ liffId: activeLiffId });
+        state.isLiffReady = true;
+        if (liff.isLoggedIn()) {
+          const profile = await liff.getProfile();
+          state.lineUserId = profile.userId || '';
+          state.lineDisplayName = profile.displayName || '';
+          document.getElementById('lineUserChip').style.display = 'flex';
+          document.getElementById('lineNameText').textContent = profile.displayName;
+          if (profile.pictureUrl) document.getElementById('lineAvatar').src = profile.pictureUrl;
+          if (!document.getElementById('reporterName').value) {
+            document.getElementById('reporterName').value = profile.displayName;
+          }
+        }
+      } catch (err) {
+        console.warn('LIFF init skipped:', err);
+      }
+    }
+
+    // 4) โหลดรายชื่อหน่วยงาน + ตาราง SLA จาก Google Sheets
+    selectMenu(state.currentMenu);
+    const initRes = await callApi('getInitData', {});
+    if (initRes && initRes.ok) {
+      document.getElementById('hdrHospital').textContent = 'IT ' + initRes.hospitalName;
+      document.getElementById('hdrUnit').textContent = initRes.unitName;
+      state.departments = initRes.departments || [];
+      state.slaList = initRes.slaList || [];
+      populateDepartments();
+      updateSlaBanner();
+      renderSlaTable();
+    } else {
+      showToast('ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบการตั้งค่า URL');
+    }
+  });
+
+  // ===================== สะพานเชื่อม API (รองรับทั้ง GAS และ GitHub Pages) =====================
+  function callApi(action, payload) {
+    if (IS_GAS_HOSTED) {
+      return new Promise(function (resolve, reject) {
+        const runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(function (err) { resolve({ ok: false, error: err.message || String(err) }); });
+
+        if (action === 'getInitData') runner.apiGetInitData();
+        else if (action === 'createTicket') runner.apiCreateTicket(payload);
+        else if (action === 'getMyTickets') runner.apiGetMyTickets(payload.lineUserId, payload.keyword);
+        else if (action === 'getMeetingSchedule') runner.apiGetMeetingSchedule();
+        else if (action === 'submitRating') runner.apiSubmitRating(payload.ticketId, payload.score, payload.comment);
+      });
+    } else {
+      if (!STANDALONE_GAS_API_URL) {
+        return Promise.resolve({ ok: false, error: 'ยังไม่ได้ตั้งค่า STANDALONE_GAS_API_URL' });
+      }
+      return fetch(STANDALONE_GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action, payload: payload }, payload))
+      }).then(function (r) { return r.json(); })
+        .catch(function (err) { return { ok: false, error: err.message }; });
+    }
+  }
+
+  // ===================== จัดการ 6 เมนู & ฟิลด์เฉพาะเมนู =====================
+  function selectMenu(menuKey) {
+    state.currentMenu = menuKey;
+    document.querySelectorAll('.menu-pill').forEach(function (el) {
+      el.classList.toggle('active', el.dataset.menu === menuKey);
+    });
+    renderDynamicFields(menuKey);
+    updateSlaBanner();
+  }
+
+  function renderDynamicFields(menuKey) {
+    const box = document.getElementById('dynamicFields');
+    const fileLabel = document.getElementById('fileLabel');
+    let html = '';
+
+    if (menuKey === 'computer') {
+      fileLabel.textContent = 'แนบรูปภาพหน้าจอ / อาการเสีย (ถ้ามี)';
+      html = `
+        <div class="form-group">
+          <label>อาการที่พบ (แตะเลือกหรือพิมพ์เอง) <span class="req">*</span></label>
+          <input type="text" id="subject" required placeholder="เช่น เปิดเครื่องไม่ติด / HOSxP ค้าง" />
+          <div class="chips">
+            ${['เปิดไม่ติด','เครื่องช้า/ค้าง','จอฟ้า/ดับเอง','อินเทอร์เน็ต/LAN หลุด','โปรแกรม HOSxP มีปัญหา','เมาส์/คีย์บอร์ด/จอเสีย'].map(c =>
+              `<span class="chip" onclick="pickChip('${c}')">${c}</span>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="form-group">
+          <label>เลขครุภัณฑ์ / ชื่อเครื่องคอมพิวเตอร์ (ถ้าทราบ)</label>
+          <input type="text" id="assetNo" placeholder="เช่น COM-OPD-02 หรือเลขสติกเกอร์ครุภัณฑ์" />
+        </div>
+        <div class="form-group">
+          <label>รายละเอียดอาการเพิ่มเติม</label>
+          <textarea id="details" placeholder="ระบุตำแหน่งโต๊ะ/อาการเพิ่มเติม เพื่อให้ช่างเตรียมอุปกรณ์ถูกจุด"></textarea>
+        </div>`;
+    } else if (menuKey === 'printer') {
+      fileLabel.textContent = 'แนบรูปภาพเครื่องปริ้น / รหัส Error (ถ้ามี)';
+      html = `
+        <div class="form-group">
+          <label>อาการปริ้นเตอร์ที่พบ <span class="req">*</span></label>
+          <input type="text" id="subject" required placeholder="เช่น ปริ้นไม่ออก / หมึกหมด / สติกเกอร์ยาไม่ชัด" />
+          <div class="chips">
+            ${['ปริ้นไม่ออก','กระดาษติด','หมึกหมด/สีซีด','สติกเกอร์ยา/บาร์โค้ดไม่ชัด','แชร์ปริ้นเตอร์ไม่ได้','ไฟกระพริบ Error'].map(c =>
+              `<span class="chip" onclick="pickChip('${c}')">${c}</span>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="form-group">
+          <label>รุ่นเครื่องพิมพ์ / เลขครุภัณฑ์</label>
+          <input type="text" id="assetNo" placeholder="เช่น Brother HL-L2365DW / Epson L3210 / เครื่องพิมพ์สติกเกอร์" />
+        </div>
+        <div class="form-group">
+          <label>รายละเอียดเพิ่มเติม</label>
+          <textarea id="details" placeholder="ระบุอาการหรือข้อความแจ้งเตือนบนหน้าจอ"></textarea>
+        </div>`;
+    } else if (menuKey === 'meeting') {
+      fileLabel.textContent = 'แนบกำหนดการ / หนังสือขอใช้ห้องประชุม (ถ้ามี)';
+      const today = new Date().toISOString().split('T')[0];
+      html = `
+        <div class="form-group">
+          <label>หัวข้อการประชุม / กิจกรรม <span class="req">*</span></label>
+          <input type="text" id="subject" required placeholder="เช่น ประชุมทีม PCT / อบรมระบบ HAIT" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>ห้องประชุม <span class="req">*</span></label>
+            <select id="mRoom" required>
+              <option value="ห้องประชุมใหญ่ รพ.ซับใหญ่">ห้องประชุมใหญ่ รพ.ซับใหญ่</option>
+              <option value="ห้องประชุมเล็ก / ห้องประชุมชั้น 2">ห้องประชุมเล็ก / ชั้น 2</option>
+              <option value="ห้องประชุม Telemedicine">ห้องประชุม Telemedicine</option>
+              <option value="อื่นๆ (ระบุในรายละเอียด)">อื่นๆ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>จำนวนผู้เข้าร่วม (คน)</label>
+            <input type="number" id="mPeople" min="1" placeholder="เช่น 25" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>วันที่ใช้ห้อง <span class="req">*</span></label>
+            <input type="date" id="mDate" required value="${today}" />
+          </div>
+          <div class="form-group">
+            <label>ช่วงเวลา <span class="req">*</span></label>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <input type="time" id="mStart" required value="09:00" />
+              <span>-</span>
+              <input type="time" id="mEnd" required value="12:00" />
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>อุปกรณ์ IT / โสตฯ ที่ขอสนับสนุน</label>
+          <div class="checkbox-list">
+            <label class="checkbox-item"><input type="checkbox" name="mEquip" value="ไมโครโฟน/เครื่องเสียง"> 🎤 เครื่องเสียง/ไมค์</label>
+            <label class="checkbox-item"><input type="checkbox" name="mEquip" value="โปรเจกเตอร์/จอ TV"> 📽️ โปรเจกเตอร์/จอ</label>
+            <label class="checkbox-item"><input type="checkbox" name="mEquip" value="ประชุมออนไลน์ Zoom/WebEx"> 🌐 Zoom/ประชุมออนไลน์</label>
+            <label class="checkbox-item"><input type="checkbox" name="mEquip" value="คอมพิวเตอร์นำเสนอ"> 💻 โน้ตบุ๊กนำเสนอ</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>รายละเอียดเพิ่มเติม / ลิงก์ Zoom</label>
+          <textarea id="details" placeholder="ระบุความต้องการเพิ่มเติม"></textarea>
+        </div>`;
+    } else if (menuKey === 'register') {
+      fileLabel.textContent = 'แนบรูปแบบฟอร์มขอสิทธิ์ / คำสั่งแต่งตั้ง (หลักฐาน HAIT)';
+      html = `
+        <div class="form-group">
+          <label>ชื่อ-สกุล ผู้ใช้งานใหม่ (ภาษาไทยและอังกฤษ) <span class="req">*</span></label>
+          <input type="text" id="subject" required placeholder="เช่น พญ.กานดา ใจดี (Kanda Jaidee)" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>ตำแหน่ง / วิชาชีพ <span class="req">*</span></label>
+            <input type="text" id="rPosition" required placeholder="เช่น พยาบาลวิชาชีพ" />
+          </div>
+          <div class="form-group">
+            <label>เลขใบประกอบวิชาชีพ (ถ้ามี)</label>
+            <input type="text" id="rLicense" placeholder="สำหรับผู้ใช้ HOSxP" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>ระบบที่ขอลงทะเบียนใช้งาน <span class="req">*</span></label>
+          <div class="checkbox-list">
+            <label class="checkbox-item"><input type="checkbox" name="rSys" value="HOSxP"> 🏥 ระบบ HOSxP</label>
+            <label class="checkbox-item"><input type="checkbox" name="rSys" value="Wi-Fi / Internet"> 📶 Wi-Fi / Internet</label>
+            <label class="checkbox-item"><input type="checkbox" name="rSys" value="MOPH Email / Office"> 📧 อีเมล/ระบบงาน</label>
+            <label class="checkbox-item"><input type="checkbox" name="rSys" value="ระบบอื่นๆ"> ⚙️ ระบบงานอื่น</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>ชื่อหัวหน้าหน่วยงานผู้อนุมัติสิทธิ์ (HAIT Access Control) <span class="req">*</span></label>
+          <input type="text" id="rApprover" required placeholder="ระบุชื่อหัวหน้ากลุ่มงาน/หัวหน้าตึก" />
+        </div>
+        <div class="form-group">
+          <label>กลุ่มสิทธิ์ที่ต้องการเทียบเคียง / รายละเอียดเพิ่ม</label>
+          <textarea id="details" placeholder="เช่น ขอสิทธิ์เทียบเท่าพยาบาล OPD หรือระบุวันเริ่มปฏิบัติงาน"></textarea>
+        </div>`;
+    } else if (menuKey === 'hosxp_report') {
+      fileLabel.textContent = 'แนบตัวอย่างตาราง / หนังสือขอข้อมูล (ถ้ามี)';
+      html = `
+        <div class="form-group">
+          <label>ชื่อรายงาน / ข้อมูล HOSxP ที่ต้องการ <span class="req">*</span></label>
+          <input type="text" id="subject" required placeholder="เช่น รายชื่อผู้ป่วยเบาหวานขาดนัด ปีงบ 2569" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>วัตถุประสงค์การใช้ข้อมูล <span class="req">*</span></label>
+            <select id="hPurpose" required>
+              <option value="รายงานตัวชี้วัด / Service Plan">รายงานตัวชี้วัด / Service Plan</option>
+              <option value="พัฒนาคุณภาพ HA / HAIT">พัฒนาคุณภาพ HA / HAIT</option>
+              <option value="ส่ง สสจ. / กระทรวงฯ">ส่ง สสจ. / กระทรวงฯ</option>
+              <option value="วางแผนการรักษา / ติดตามผู้ป่วย">วางแผนการรักษา / ติดตามผู้ป่วย</option>
+              <option value="งานวิจัย / วิชาการ">งานวิจัย / วิชาการ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>รูปแบบไฟล์ที่ต้องการ</label>
+            <select id="hFormat">
+              <option value="Excel (.xlsx)">Excel (.xlsx)</option>
+              <option value="PDF">PDF</option>
+              <option value="Excel + PDF">ทั้ง Excel และ PDF</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>ข้อมูลตั้งแต่วันที่ <span class="req">*</span></label>
+            <input type="date" id="hDateFrom" required />
+          </div>
+          <div class="form-group">
+            <label>ถึงวันที่ <span class="req">*</span></label>
+            <input type="date" id="hDateTo" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>เงื่อนไข / คอลัมน์ข้อมูลที่ต้องการ <span class="req">*</span></label>
+          <textarea id="details" required placeholder="เช่น แยกตามรหัสโรค ICD-10 (E10-E14), สิทธิการรักษา, ต้องการเฉพาะยอดสรุป หรือรายบุคคล (HN/ชื่อ/ผล Lab)"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="pdpa-box">
+            <input type="checkbox" id="hPdpa" required />
+            <span>ข้าพเจ้ารับรองว่าจะนำข้อมูลจากระบบ HOSxP ไปใช้ตามวัตถุประสงค์ทางราชการที่ระบุไว้เท่านั้น และจะรักษาความลับข้อมูลส่วนบุคคลผู้ป่วยตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA) และมาตรฐาน HAIT</span>
+          </label>
+        </div>`;
+    } else {
+      fileLabel.textContent = 'แนบรูปภาพประกอบ (ถ้ามี)';
+      html = `
+        <div class="form-group">
+          <label>หัวข้อเรื่องที่ติดต่อ / ปัญหาอื่นๆ <span class="req">*</span></label>
+          <input type="text" id="subject" required placeholder="เช่น ขอเดินสาย LAN / กล้อง CCTV / ปรึกษาปัญหา IT" />
+          <div class="chips">
+            ${['ขอเดินสาย LAN/Wi-Fi','กล้องวงจรปิด CCTV','ระบบโทรศัพท์ภายใน','ขอคำปรึกษา IT','ติดตามงานเดิม'].map(c =>
+              `<span class="chip" onclick="pickChip('${c}')">${c}</span>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="form-group">
+          <label>รายละเอียดเพิ่มเติม <span class="req">*</span></label>
+          <textarea id="details" required placeholder="อธิบายรายละเอียดหรือสถานที่ให้ครบถ้วน"></textarea>
+        </div>`;
+    }
+    box.innerHTML = html;
+  }
+
+  function pickChip(text) {
+    const inp = document.getElementById('subject');
+    if (inp) inp.value = text;
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected', c.textContent === text));
+  }
+
+  function populateDepartments() {
+    const sel = document.getElementById('department');
+    let savedDept = '';
+    try { savedDept = JSON.parse(localStorage.getItem('sapyai_it_profile') || '{}').department || ''; } catch (e) {}
+    sel.innerHTML = '<option value="">-- เลือกหน่วยงาน / แผนก --</option>' +
+      state.departments.map(d =>
+        `<option value="${d.name}" data-type="${d.type}" ${d.name === savedDept ? 'selected' : ''}>${d.name} (${d.type})</option>`
+      ).join('');
+  }
+
+  function getSelectedDeptType() {
+    const sel = document.getElementById('department');
+    const opt = sel && sel.options[sel.selectedIndex];
+    return (opt && opt.dataset && opt.dataset.type) ? opt.dataset.type : 'คลินิก';
+  }
+
+  function onDeptChange() {
+    updateSlaBanner();
+  }
+
+  function updateSlaBanner() {
+    const deptType = getSelectedDeptType();
+    const found = state.slaList.find(s => s.menuKey === state.currentMenu && s.deptType === deptType);
+    const resp = found ? found.responseMin : 30;
+    const res = found ? found.resolveMin : 60;
+    const resText = res >= 480 ? (res / 480) + ' วันทำการ' : (res >= 120 ? (res / 60) + ' ชม.' : res + ' นาที');
+    document.getElementById('slaText').textContent =
+      `[${deptType}] รับเรื่องภายใน ${resp} นาที | แก้ไขภายใน ${resText}`;
+  }
+
+  // ===================== บีบอัดรูปภาพฝั่งมือถือ (ส่งเร็ว ไม่ติด Limit) =====================
+  function handleFileSelect(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const maxDim = 1280;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.75);
+        state.fileBase64 = compressed;
+        state.fileName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+        state.fileMimeType = 'image/jpeg';
+
+        const prev = document.getElementById('uploadPreview');
+        prev.src = compressed;
+        prev.style.display = 'inline-block';
+        document.getElementById('fileNameLabel').textContent = 'แนบไฟล์แล้ว: ' + state.fileName;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ===================== ส่งฟอร์มแจ้งงาน =====================
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'กำลังบันทึกข้อมูล...';
+
+    const reporterName = document.getElementById('reporterName').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const department = document.getElementById('department').value;
+    const deptType = getSelectedDeptType();
+    const subject = document.getElementById('subject').value.trim();
+    let details = (document.getElementById('details') ? document.getElementById('details').value.trim() : '');
+    const assetNo = document.getElementById('assetNo') ? document.getElementById('assetNo').value.trim() : '';
+    let extra = {};
+
+    // รวมข้อมูลเฉพาะเมนูลงใน details + extra
+    if (state.currentMenu === 'meeting') {
+      const room = document.getElementById('mRoom').value;
+      const mDate = document.getElementById('mDate').value;
+      const mStart = document.getElementById('mStart').value;
+      const mEnd = document.getElementById('mEnd').value;
+      const mPeople = document.getElementById('mPeople').value;
+      const equips = Array.from(document.querySelectorAll('input[name="mEquip"]:checked')).map(c => c.value);
+      extra = { room, meetingDate: mDate, startTime: mStart, endTime: mEnd, people: mPeople, equips };
+      details = `ห้อง: ${room} | วันที่: ${mDate} (${mStart}-${mEnd}) | ผู้เข้าร่วม: ${mPeople || '-'} คน | อุปกรณ์: ${equips.join(', ') || '-'}` + (details ? ' | หมายเหตุ: ' + details : '');
+    } else if (state.currentMenu === 'register') {
+      const pos = document.getElementById('rPosition').value.trim();
+      const lic = document.getElementById('rLicense').value.trim();
+      const approver = document.getElementById('rApprover').value.trim();
+      const systems = Array.from(document.querySelectorAll('input[name="rSys"]:checked')).map(c => c.value);
+      if (systems.length === 0) {
+        showToast('กรุณาเลือกระบบที่ขอลงทะเบียนอย่างน้อย 1 ระบบ');
+        btn.disabled = false; btn.textContent = 'ส่งข้อมูลแจ้งงาน'; return;
+      }
+      extra = { position: pos, license: lic, approver: approver, systems: systems };
+      details = `ตำแหน่ง: ${pos} | ใบประกอบฯ: ${lic || '-'} | ระบบ: ${systems.join(', ')} | ผู้อนุมัติ: ${approver}` + (details ? ' | เพิ่มเติม: ' + details : '');
+    } else if (state.currentMenu === 'hosxp_report') {
+      const purpose = document.getElementById('hPurpose').value;
+      const format = document.getElementById('hFormat').value;
+      const from = document.getElementById('hDateFrom').value;
+      const to = document.getElementById('hDateTo').value;
+      extra = { purpose, format, dateFrom: from, dateTo: to, pdpaAccepted: true };
+      details = `วัตถุประสงค์: ${purpose} | ช่วงข้อมูล: ${from} ถึง ${to} | ไฟล์: ${format} | เงื่อนไข: ${details} [รับรอง PDPA แล้ว]`;
+    }
+
+    // จำชื่อ-เบอร์-หน่วยงาน ไว้กรอกให้อัตโนมัติครั้งถัดไป
+    try {
+      localStorage.setItem('sapyai_it_profile', JSON.stringify({ reporterName, phone, department }));
+    } catch (err) {}
+
+    const res = await callApi('createTicket', {
+      menuKey: state.currentMenu,
+      reporterName,
+      lineUserId: state.lineUserId,
+      lineDisplayName: state.lineDisplayName,
+      department,
+      deptType,
+      phone,
+      subject,
+      details,
+      assetNo,
+      extra,
+      fileBase64: state.fileBase64,
+      fileName: state.fileName,
+      fileMimeType: state.fileMimeType
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'ส่งข้อมูลแจ้งงาน';
+
+    if (res && res.ok) {
+      // แสดงใบรับงานบนหน้าจอ
+      document.getElementById('formContainer').classList.add('hidden');
+      document.getElementById('receiptContainer').classList.remove('hidden');
+      document.getElementById('receiptDetails').innerHTML = `
+        <div><strong>เลขที่ใบงาน:</strong> ${res.ticketId}</div>
+        <div><strong>ประเภท:</strong> ${res.categoryName}</div>
+        <div><strong>หน่วยงาน:</strong> ${department} (${deptType})</div>
+        <div><strong>เรื่อง:</strong> ${subject}</div>
+        <div><strong>เวลาที่แจ้ง:</strong> ${res.createdAt}</div>
+        <div><strong>เกณฑ์ SLA:</strong> รับเรื่อง ${res.slaResponse} นาที / แก้ไข ${res.slaResolve} นาที</div>
+      `;
+
+      // ส่งข้อความสรุปเข้าห้องแชท LINE OA ฟรี (ไม่เสียโควตา Push!)
+      if (state.isLiffReady && typeof liff !== 'undefined' && liff.isInClient()) {
+        try {
+          await liff.sendMessages([{
+            type: 'text',
+            text: `✅ แจ้งงาน IT สำเร็จ\nเลขที่ใบงาน: ${res.ticketId}\nประเภท: ${res.categoryName}\nหน่วยงาน: ${department}\nเรื่อง: ${subject}\n(เกณฑ์ SLA รับเรื่อง ${res.slaResponse} นาที)`
+          }]);
+        } catch (err) {
+          console.warn('liff.sendMessages skipped:', err);
+        }
+      }
+    } else {
+      showToast('เกิดข้อผิดพลาด: ' + (res ? res.error : 'ไม่สามารถบันทึกได้'));
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('ticketForm').reset();
+    state.fileBase64 = ''; state.fileName = ''; state.fileMimeType = '';
+    document.getElementById('uploadPreview').style.display = 'none';
+    document.getElementById('fileNameLabel').textContent = '';
+    try {
+      const saved = JSON.parse(localStorage.getItem('sapyai_it_profile') || '{}');
+      if (saved.reporterName) document.getElementById('reporterName').value = saved.reporterName;
+      if (saved.phone) document.getElementById('phone').value = saved.phone;
+      if (saved.department) document.getElementById('department').value = saved.department;
+    } catch (e) {}
+    selectMenu(state.currentMenu);
+    document.getElementById('receiptContainer').classList.add('hidden');
+    document.getElementById('formContainer').classList.remove('hidden');
+  }
+
+  function closeLiffOrTrack() {
+    switchTab('track');
+    loadMyTickets();
+  }
+
+  // ===================== สลับแท็บ / ติดตามสถานะ / ประเมินผล =====================
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((b, idx) => {
+      b.classList.toggle('active', (tab === 'form' && idx === 0) || (tab === 'track' && idx === 1) || (tab === 'info' && idx === 2));
+    });
+    document.getElementById('tab-form').classList.toggle('hidden', tab !== 'form');
+    document.getElementById('tab-track').classList.toggle('hidden', tab !== 'track');
+    document.getElementById('tab-info').classList.toggle('hidden', tab !== 'info');
+
+    if (tab === 'track') loadMyTickets();
+    if (tab === 'info') loadMeetingSchedule();
+  }
+
+  async function loadMyTickets() {
+    const listEl = document.getElementById('trackList');
+    const kw = document.getElementById('trackKeyword').value.trim();
+    const fallbackName = (!state.lineUserId && !kw) ? (document.getElementById('reporterName').value.trim()) : kw;
+    listEl.innerHTML = 'กำลังโหลดรายการ...';
+
+    const res = await callApi('getMyTickets', { lineUserId: state.lineUserId, keyword: fallbackName });
+    if (!res || !res.ok || !res.tickets.length) {
+      listEl.innerHTML = '<div style="text-align:center;padding:20px;color:#64748B;">ไม่พบรายการแจ้งงาน (ลองพิมพ์เลขใบงาน หรือชื่อหน่วยงานเพื่อค้นหา)</div>';
+      return;
+    }
+    listEl.innerHTML = res.tickets.map(t => {
+      const bCls = t.status === 'ปิดงาน' ? 'b-done'
+        : t.status === 'กำลังดำเนินการ' ? 'b-prog'
+        : t.status === 'รออะไหล่-ส่งนอก' ? 'b-part'
+        : t.status === 'ยกเลิก' ? 'b-cancel' : 'b-wait';
+
+      const canRate = t.status === 'ปิดงาน' && !t.satisfactionScore;
+      return `
+        <div class="ticket-card">
+          <div class="ticket-head">
+            <span class="ticket-id">${t.ticketId}</span>
+            <span class="badge ${bCls}">${t.status}</span>
+          </div>
+          <div style="font-weight:600;font-size:13.5px;margin-bottom:4px;">${t.categoryName}: ${t.subject}</div>
+          <div class="ticket-meta">
+            <div>🏥 ${t.department} | 🕒 แจ้งเมื่อ ${t.createdAt}</div>
+            ${t.technician ? `<div>👨‍💻 ผู้ดูแล: ${t.technician}</div>` : ''}
+            ${t.solution ? `<div>🔧 วิธีแก้ไข: ${t.solution}</div>` : ''}
+            ${t.satisfactionScore ? `<div style="color:#D97706;">⭐ ประเมินแล้ว: ${t.satisfactionScore}/5 คะแนน</div>` : ''}
+          </div>
+          ${canRate ? `<button class="btn-primary" style="margin-top:8px;padding:8px;font-size:12.5px;" onclick="openRatingModal('${t.ticketId}')">⭐ ประเมินความพึงพอใจ</button>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  function openRatingModal(ticketId) {
+    state.ratingTicketId = ticketId;
+    document.getElementById('rateTicketId').textContent = ticketId;
+    document.getElementById('rateComment').value = '';
+    setScore(5);
+    document.getElementById('ratingModal').classList.remove('hidden');
+  }
+  function closeRatingModal() {
+    document.getElementById('ratingModal').classList.add('hidden');
+  }
+  function setScore(n) {
+    state.ratingScore = n;
+    document.querySelectorAll('#starContainer .star').forEach((s, i) => s.classList.toggle('on', i < n));
+  }
+  async function submitRating() {
+    const comment = document.getElementById('rateComment').value.trim();
+    const res = await callApi('submitRating', {
+      ticketId: state.ratingTicketId,
+      score: state.ratingScore,
+      comment: comment
+    });
+    if (res && res.ok) {
+      closeRatingModal();
+      showToast('ขอบคุณสำหรับผลประเมินความพึงพอใจครับ');
+      loadMyTickets();
+    } else {
+      showToast('บันทึกไม่สำเร็จ: ' + (res ? res.error : ''));
+    }
+  }
+
+  // ===================== ตารางห้องประชุม & เกณฑ์ SLA =====================
+  async function loadMeetingSchedule() {
+    const wrap = document.getElementById('meetingTableWrap');
+    const res = await callApi('getMeetingSchedule', {});
+    if (!res || !res.ok || !res.bookings.length) {
+      wrap.innerHTML = '<div style="padding:10px;text-align:center;">ยังไม่มีรายการจองห้องประชุมที่กำลังจะถึง</div>';
+      return;
+    }
+    wrap.innerHTML = `<table class="mini">
+      <thead><tr><th>วัน-เวลา</th><th>ห้องประชุม</th><th>เรื่อง / หน่วยงาน</th><th>สถานะ</th></tr></thead>
+      <tbody>
+        ${res.bookings.map(b => `<tr>
+          <td><b>${b.meetingDate}</b><br>${b.startTime}-${b.endTime}</td>
+          <td>${b.room}</td>
+          <td>${b.topic}<br><span style="color:#64748B;">${b.department}</span></td>
+          <td><span class="badge ${b.status === 'ปิดงาน' ? 'b-done' : 'b-prog'}">${b.status === 'ปิดงาน' ? 'ยืนยันแล้ว' : b.status}</span></td>
+        </tr>`).join('')}
+      </tbody></table>`;
+  }
+
+  function renderSlaTable() {
+    const wrap = document.getElementById('slaTableWrap');
+    if (!state.slaList.length) return;
+    wrap.innerHTML = `<table class="mini">
+      <thead><tr><th>ประเภทบริการ</th><th>กลุ่มหน่วยงาน</th><th>รับเรื่อง</th><th>แก้ไข</th></tr></thead>
+      <tbody>
+        ${state.slaList.map(s => `<tr>
+          <td>${s.categoryName}</td>
+          <td>${s.deptType}</td>
+          <td>${s.responseMin} นาที</td>
+          <td>${s.resolveMin >= 480 ? (s.resolveMin / 480) + ' วันทำการ' : s.resolveMin + ' นาที'}</td>
+        </tr>`).join('')}
+      </tbody></table>`;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 3200);
+  }
+</script>
+</body>
+</html>
