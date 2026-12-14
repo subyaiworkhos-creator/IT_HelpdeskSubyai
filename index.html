@@ -320,7 +320,7 @@
   // ตั้งค่าเมื่อนำไฟล์ index.html ไปโฮสต์บน GitHub Pages เพื่อใช้กับ LINE LIFF
   // (หากรันผ่าน Google Apps Script โดยตรง สามารถเว้นค่าสองบรรทัดนี้ว่างไว้ได้เลย)
   // =========================================================================
-  const STANDALONE_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyeSqYljeszk-d16PytDbjX9x199qaYGA_894srjI-afnc4k2uvr7Y8QarqD8Bqf80V/exec'; // วาง Web App URL (ลงท้าย /exec) เมื่อโฮสต์บน GitHub Pages
+  const STANDALONE_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyeSqYljeszk-d16PytDbjX9x199qaYGA_894srjl-afnc4k2uvr7Y8QarqD8Bqf80V/exec'; // วาง Web App URL (ลงท้าย /exec) เมื่อโฮสต์บน GitHub Pages
   const STANDALONE_LIFF_ID = '2012209844-BfbEKwXG';     // วาง LIFF ID เช่น '2001234567-AbCdEfGh'
 
   // ค่าที่ส่งมาจาก Apps Script (ถ้าไม่ได้รันบน GAS จะ fallback เป็นค่าว่างอัตโนมัติ)
@@ -361,7 +361,7 @@
     } catch (e) {}
 
     // 3) เริ่มต้น LINE LIFF (ถ้าตั้งค่า LIFF ID ไว้)
-   const cleanTplLiff = GAS_TPL_LIFF.indexOf('<' + '?') === -1 ? GAS_TPL_LIFF : '';
+    const cleanTplLiff = GAS_TPL_LIFF.indexOf('<' + '?') === -1 ? GAS_TPL_LIFF : '';
     const activeLiffId = STANDALONE_LIFF_ID || cleanTplLiff;
     if (activeLiffId && typeof liff !== 'undefined') {
       try {
@@ -453,9 +453,15 @@
             ).join('')}
           </div>
         </div>
-        <div class="form-group">
-          <label>เลขครุภัณฑ์ / ชื่อเครื่องคอมพิวเตอร์ (ถ้าทราบ)</label>
-          <input type="text" id="assetNo" placeholder="เช่น COM-OPD-02 หรือเลขสติกเกอร์ครุภัณฑ์" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>รุ่น / ชื่อเครื่องคอมพิวเตอร์ <span class="req">*</span></label>
+            <input type="text" id="deviceModel" required placeholder="เช่น คอมแพทย์, คอมคัดกรองโต๊ะ 2" />
+          </div>
+          <div class="form-group">
+            <label>เลขครุภัณฑ์ (ไม่บังคับกรอก)</label>
+            <input type="text" id="assetCode" placeholder="เช่น 7440-001-0001/65 (หาไม่เจอเว้นว่างได้)" />
+          </div>
         </div>
         <div class="form-group">
           <label>รายละเอียดอาการเพิ่มเติม</label>
@@ -473,9 +479,15 @@
             ).join('')}
           </div>
         </div>
-        <div class="form-group">
-          <label>รุ่นเครื่องพิมพ์ / เลขครุภัณฑ์</label>
-          <input type="text" id="assetNo" placeholder="เช่น Brother HL-L2365DW / Epson L3210 / เครื่องพิมพ์สติกเกอร์" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>รุ่นเครื่องพิมพ์ <span class="req">*</span></label>
+            <input type="text" id="deviceModel" required placeholder="เช่น HP LaserJet P1102, Brother, ปริ้นสติกเกอร์" />
+          </div>
+          <div class="form-group">
+            <label>เลขครุภัณฑ์ (ไม่บังคับกรอก)</label>
+            <input type="text" id="assetCode" placeholder="เช่น 7440-004-0002/66 (หาไม่เจอเว้นว่างได้)" />
+          </div>
         </div>
         <div class="form-group">
           <label>รายละเอียดเพิ่มเติม</label>
@@ -713,7 +725,11 @@
     const deptType = getSelectedDeptType();
     const subject = document.getElementById('subject').value.trim();
     let details = (document.getElementById('details') ? document.getElementById('details').value.trim() : '');
-    const assetNo = document.getElementById('assetNo') ? document.getElementById('assetNo').value.trim() : '';
+    const deviceModel = document.getElementById('deviceModel') ? document.getElementById('deviceModel').value.trim() : '';
+    const assetCode = document.getElementById('assetCode') ? document.getElementById('assetCode').value.trim() : '';
+    const assetNo = (deviceModel && assetCode)
+      ? `${deviceModel} | เลขครุภัณฑ์: ${assetCode}`
+      : (deviceModel || (assetCode ? `เลขครุภัณฑ์: ${assetCode}` : ''));
     let extra = {};
 
     // รวมข้อมูลเฉพาะเมนูลงใน details + extra
@@ -761,6 +777,8 @@
       phone,
       subject,
       details,
+      deviceModel,
+      assetCode,
       assetNo,
       extra,
       fileBase64: state.fileBase64,
@@ -780,6 +798,7 @@
         <div><strong>ประเภท:</strong> ${res.categoryName}</div>
         <div><strong>หน่วยงาน:</strong> ${department} (${deptType})</div>
         <div><strong>เรื่อง:</strong> ${subject}</div>
+        ${assetNo ? `<div><strong>เครื่อง/ครุภัณฑ์:</strong> ${assetNo}</div>` : ''}
         <div><strong>เวลาที่แจ้ง:</strong> ${res.createdAt}</div>
         <div><strong>เกณฑ์ SLA:</strong> รับเรื่อง ${res.slaResponse} นาที / แก้ไข ${res.slaResolve} นาที</div>
       `;
