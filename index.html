@@ -320,8 +320,8 @@
   // ตั้งค่าเมื่อนำไฟล์ index.html ไปโฮสต์บน GitHub Pages เพื่อใช้กับ LINE LIFF
   // (หากรันผ่าน Google Apps Script โดยตรง สามารถเว้นค่าสองบรรทัดนี้ว่างไว้ได้เลย)
   // =========================================================================
-  const STANDALONE_GAS_API_URL = ''; // วาง Web App URL (ลงท้าย /exec) เมื่อโฮสต์บน GitHub Pages
-  const STANDALONE_LIFF_ID = '';     // วาง LIFF ID เช่น '2001234567-AbCdEfGh'
+  const STANDALONE_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyeSqYljeszk-d16PytDbjX9x199qaYGA_894srjl-afnc4k2uvr7Y8QarqD8Bqf80V/exec'; // วาง Web App URL (ลงท้าย /exec) เมื่อโฮสต์บน GitHub Pages
+  const STANDALONE_LIFF_ID = '2012209844-BfbEKwXG';     // วาง LIFF ID เช่น '2001234567-AbCdEfGh'
 
   // ค่าที่ส่งมาจาก Apps Script (ถ้าไม่ได้รันบน GAS จะ fallback เป็นค่าว่างอัตโนมัติ)
   const GAS_TPL_MENU = '<?= typeof initialMenu !== "undefined" ? initialMenu : "" ?>';
