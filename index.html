@@ -226,7 +226,7 @@
             <div class="form-group">
               <label>หน่วยงาน / แผนก <span class="req">*</span></label>
               <select id="department" required onchange="onDeptChange()">
-                <option value="">-- กำลังโหลดรายชื่อหน่วยงาน... --</option>
+                <option value="">-- เลือกหน่วยงาน / แผนก --</option>
               </select>
             </div>
 
@@ -320,8 +320,8 @@
   // ตั้งค่าเมื่อนำไฟล์ index.html ไปโฮสต์บน GitHub Pages เพื่อใช้กับ LINE LIFF
   // (หากรันผ่าน Google Apps Script โดยตรง สามารถเว้นค่าสองบรรทัดนี้ว่างไว้ได้เลย)
   // =========================================================================
-  const STANDALONE_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyeSqYljeszk-d16PytDbjX9x199qaYGA_894srjl-afnc4k2uvr7Y8QarqD8Bqf80V/exec'; // วาง Web App URL (ลงท้าย /exec) เมื่อโฮสต์บน GitHub Pages
-  const STANDALONE_LIFF_ID = '2012209844-BfbEKwXG';     // วาง LIFF ID เช่น '2001234567-AbCdEfGh'
+  const STANDALONE_GAS_API_URL = ''; // วาง Web App URL (ลงท้าย /exec) เมื่อโฮสต์บน GitHub Pages
+  const STANDALONE_LIFF_ID = '';     // วาง LIFF ID เช่น '2001234567-AbCdEfGh'
 
   // ค่าที่ส่งมาจาก Apps Script (ถ้าไม่ได้รันบน GAS จะ fallback เป็นค่าว่างอัตโนมัติ)
   const GAS_TPL_MENU = '<?= typeof initialMenu !== "undefined" ? initialMenu : "" ?>';
@@ -329,10 +329,51 @@
 
   const IS_GAS_HOSTED = (typeof google !== 'undefined' && google.script && google.script.run);
 
+  // รายชื่อหน่วยงานเริ่มต้นของ รพ.ซับใหญ่ (แสดงทันที 0 วินาที ไม่ต้องรอเน็ต แล้วค่อยซิงค์ล่าสุดจากชีตเบื้องหลัง)
+  const DEFAULT_DEPARTMENTS = [
+    { name: 'ห้องบัตร / เวชระเบียน', type: 'คลินิก' },
+    { name: 'ผู้ป่วยนอก (OPD)', type: 'คลินิก' },
+    { name: 'อุบัติเหตุ-ฉุกเฉิน (ER)', type: 'คลินิก' },
+    { name: 'ผู้ป่วยใน (IPD)', type: 'คลินิก' },
+    { name: 'คลินิกซับใจ', type: 'คลินิก' },
+    { name: 'กลุ่มงานเภสัชกรรม (ห้องยา)', type: 'คลินิก' },
+    { name: 'ห้องปฏิบัติการ (Lab)', type: 'คลินิก' },
+    { name: 'รังสีวิทยา (X-Ray)', type: 'คลินิก' },
+    { name: 'ทันตกรรม', type: 'คลินิก' },
+    { name: 'แพทย์แผนไทย', type: 'คลินิก' },
+    { name: 'กายภาพบำบัด', type: 'คลินิก' },
+    { name: 'คลินิกโรคเรื้อรัง (NCD)', type: 'คลินิก' },
+    { name: 'กลุ่มงานบริการด้านปฐมภูมิและองค์รวม (PCU)', type: 'คลินิก' },
+    { name: 'รพสตบุฉนวน', type: 'คลินิก' },
+    { name: 'งานบริหารทั่วไป / ธุรการ', type: 'Back Office' },
+    { name: 'งานการเงินและบัญชี', type: 'Back Office' },
+    { name: 'งานพัสดุ', type: 'Back Office' },
+    { name: 'งานประกันสุขภาพ (เคลม)', type: 'Back Office' },
+    { name: 'งานพัฒนาคุณภาพ (HA)', type: 'Back Office' },
+    { name: 'ศูนย์เทคโนโลยีสารสนเทศ / สุขภาพดิจิทัล', type: 'Back Office' },
+    { name: 'ห้องเก็บเงิน', type: 'Back Office' },
+    { name: 'อื่นๆ (ระบุในรายละเอียด)', type: 'Back Office' }
+  ];
+
+  const DEFAULT_SLA_LIST = [
+    { menuKey: 'computer', categoryName: 'แจ้งซ่อมคอมพิวเตอร์', deptType: 'คลินิก', responseMin: 15, resolveMin: 30 },
+    { menuKey: 'computer', categoryName: 'แจ้งซ่อมคอมพิวเตอร์', deptType: 'Back Office', responseMin: 30, resolveMin: 60 },
+    { menuKey: 'printer', categoryName: 'แจ้งซ่อมปริ้นเตอร์', deptType: 'คลินิก', responseMin: 15, resolveMin: 30 },
+    { menuKey: 'printer', categoryName: 'แจ้งซ่อมปริ้นเตอร์', deptType: 'Back Office', responseMin: 30, resolveMin: 60 },
+    { menuKey: 'meeting', categoryName: 'ตารางการใช้ห้องประชุม', deptType: 'คลินิก', responseMin: 60, resolveMin: 120 },
+    { menuKey: 'meeting', categoryName: 'ตารางการใช้ห้องประชุม', deptType: 'Back Office', responseMin: 60, resolveMin: 120 },
+    { menuKey: 'register', categoryName: 'ลงทะเบียนผู้ใช้งานใหม่', deptType: 'คลินิก', responseMin: 60, resolveMin: 480 },
+    { menuKey: 'register', categoryName: 'ลงทะเบียนผู้ใช้งานใหม่', deptType: 'Back Office', responseMin: 60, resolveMin: 480 },
+    { menuKey: 'hosxp_report', categoryName: 'ขอข้อมูลรายงาน HOSxP', deptType: 'คลินิก', responseMin: 60, resolveMin: 1440 },
+    { menuKey: 'hosxp_report', categoryName: 'ขอข้อมูลรายงาน HOSxP', deptType: 'Back Office', responseMin: 60, resolveMin: 1440 },
+    { menuKey: 'other', categoryName: 'ติดต่อเจ้าหน้าที่ / กรณีอื่นๆ', deptType: 'คลินิก', responseMin: 30, resolveMin: 60 },
+    { menuKey: 'other', categoryName: 'ติดต่อเจ้าหน้าที่ / กรณีอื่นๆ', deptType: 'Back Office', responseMin: 30, resolveMin: 120 }
+  ];
+
   let state = {
     currentMenu: 'computer',
-    departments: [],
-    slaList: [],
+    departments: DEFAULT_DEPARTMENTS.slice(),
+    slaList: DEFAULT_SLA_LIST.slice(),
     lineUserId: '',
     lineDisplayName: '',
     isLiffReady: false,
@@ -360,7 +401,25 @@
       if (saved.phone) document.getElementById('phone').value = saved.phone;
     } catch (e) {}
 
-    // 3) เริ่มต้น LINE LIFF (ถ้าตั้งค่า LIFF ID ไว้)
+    // 2.5) แสดงรายชื่อหน่วยงาน + SLA ทันที 0 วินาที (จากแคชล่าสุด หรือรายการมาตรฐาน รพ.ซับใหญ่)
+    let loadedFromCache = false;
+    try {
+      const cachedInit = JSON.parse(localStorage.getItem('sapyai_it_init_cache') || 'null');
+      if (cachedInit && cachedInit.departments && cachedInit.departments.length) {
+        applyInitData(cachedInit);
+        loadedFromCache = true;
+      }
+    } catch (e) {}
+    if (!loadedFromCache) {
+      populateDepartments();
+      renderSlaTable();
+    }
+
+    // 3) แสดงฟอร์มเมนูที่เลือก + ซิงค์ข้อมูลล่าสุดจาก Google Sheets เบื้องหลังแบบขนาน
+    selectMenu(state.currentMenu);
+    const initPromise = loadInitDataWithRetry(2);
+
+    // 4) เริ่มต้น LINE LIFF (ถ้าตั้งค่า LIFF ID ไว้)
     const cleanTplLiff = GAS_TPL_LIFF.indexOf('<' + '?') === -1 ? GAS_TPL_LIFF : '';
     const activeLiffId = STANDALONE_LIFF_ID || cleanTplLiff;
     if (activeLiffId && typeof liff !== 'undefined') {
@@ -383,21 +442,37 @@
       }
     }
 
-    // 4) โหลดรายชื่อหน่วยงาน + ตาราง SLA จาก Google Sheets
-    selectMenu(state.currentMenu);
-    const initRes = await callApi('getInitData', {});
-    if (initRes && initRes.ok) {
-      document.getElementById('hdrHospital').textContent = 'IT ' + initRes.hospitalName;
-      document.getElementById('hdrUnit').textContent = initRes.unitName;
-      state.departments = initRes.departments || [];
-      state.slaList = initRes.slaList || [];
-      populateDepartments();
-      updateSlaBanner();
-      renderSlaTable();
-    } else {
-      showToast('ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบการตั้งค่า URL');
-    }
+    await initPromise;
   });
+
+  function applyInitData(initRes) {
+    if (initRes.hospitalName) document.getElementById('hdrHospital').textContent = 'IT ' + initRes.hospitalName;
+    if (initRes.unitName) document.getElementById('hdrUnit').textContent = initRes.unitName;
+    if (initRes.departments && initRes.departments.length) {
+      state.departments = initRes.departments;
+    }
+    if (initRes.slaList && initRes.slaList.length) {
+      state.slaList = initRes.slaList;
+    }
+    populateDepartments();
+    updateSlaBanner();
+    renderSlaTable();
+  }
+
+  async function loadInitDataWithRetry(maxAttempts) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const initRes = await callApi('getInitData', {});
+      if (initRes && initRes.ok && initRes.departments && initRes.departments.length) {
+        applyInitData(initRes);
+        try { localStorage.setItem('sapyai_it_init_cache', JSON.stringify(initRes)); } catch (e) {}
+        return;
+      }
+      if (attempt < maxAttempts) {
+        await new Promise(r => setTimeout(r, 1200));
+      }
+    }
+    // ไม่ลบรายชื่อหน่วยงานที่มีอยู่เดิม (ใช้รายการเริ่มต้น/แคชทำงานต่อได้ทันที)
+  }
 
   // ===================== สะพานเชื่อม API (รองรับทั้ง GAS และ GitHub Pages) =====================
   function callApi(action, payload) {
@@ -417,8 +492,27 @@
       if (!STANDALONE_GAS_API_URL) {
         return Promise.resolve({ ok: false, error: 'ยังไม่ได้ตั้งค่า STANDALONE_GAS_API_URL' });
       }
+      // ใช้ GET สำหรับดึงข้อมูลเริ่มต้น/ตารางห้องประชุม (เสถียรบน LINE WebView มือถือทุกเครื่อง)
+      if (action === 'getInitData' || action === 'getMeetingSchedule') {
+        const sep = STANDALONE_GAS_API_URL.indexOf('?') === -1 ? '?' : '&';
+        return fetch(STANDALONE_GAS_API_URL + sep + 'api=' + encodeURIComponent(action), {
+          method: 'GET',
+          redirect: 'follow'
+        }).then(function (r) { return r.json(); })
+          .catch(function () {
+            // Fallback ลอง POST หาก GET มีปัญหา
+            return fetch(STANDALONE_GAS_API_URL, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: action, payload: payload || {} })
+            }).then(function (r) { return r.json(); })
+              .catch(function (err) { return { ok: false, error: err.message }; });
+          });
+      }
       return fetch(STANDALONE_GAS_API_URL, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(Object.assign({ action: action, payload: payload }, payload))
       }).then(function (r) { return r.json(); })
@@ -505,10 +599,7 @@
           <div class="form-group">
             <label>ห้องประชุม <span class="req">*</span></label>
             <select id="mRoom" required>
-              <option value="ห้องประชุมใหญ่ รพ.ซับใหญ่">ห้องประชุมใหญ่ รพ.ซับใหญ่</option>
-              <option value="ห้องประชุมเล็ก / ห้องประชุมชั้น 2">ห้องประชุมเล็ก / ชั้น 2</option>
-              <option value="ห้องประชุม Telemedicine">ห้องประชุม Telemedicine</option>
-              <option value="อื่นๆ (ระบุในรายละเอียด)">อื่นๆ</option>
+              <option value="ห้องประชุมชั้น 2 อาคารผู้ป่วยนอก" selected>ห้องประชุมชั้น 2 อาคารผู้ป่วยนอก</option>
             </select>
           </div>
           <div class="form-group">
@@ -652,11 +743,13 @@
 
   function populateDepartments() {
     const sel = document.getElementById('department');
-    let savedDept = '';
-    try { savedDept = JSON.parse(localStorage.getItem('sapyai_it_profile') || '{}').department || ''; } catch (e) {}
+    let currentVal = sel.value || '';
+    if (!currentVal) {
+      try { currentVal = JSON.parse(localStorage.getItem('sapyai_it_profile') || '{}').department || ''; } catch (e) {}
+    }
     sel.innerHTML = '<option value="">-- เลือกหน่วยงาน / แผนก --</option>' +
       state.departments.map(d =>
-        `<option value="${d.name}" data-type="${d.type}" ${d.name === savedDept ? 'selected' : ''}>${d.name} (${d.type})</option>`
+        `<option value="${d.name}" data-type="${d.type}" ${d.name === currentVal ? 'selected' : ''}>${d.name} (${d.type})</option>`
       ).join('');
   }
 
